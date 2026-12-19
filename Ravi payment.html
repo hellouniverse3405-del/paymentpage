@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eBook Checkout — Instant Access</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --bg-light: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #526071;
+      --line: #e2e8f0;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber-soft: #fef9c3;
+      --amber-ink: #854d0e;
+      --red-soft: #fef2f2;
+      --red-ink: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-dark) 235px, var(--bg-light) 235px);
+      color: var(--ink);
+      padding: 18px 14px 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app { width: 100%; max-width: 476px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cbd5e1;
+      font-size: 12px;
+      padding: 0 4px 12px;
+    }
+
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pill-live::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.16);
+    }
+
+    .hero {
+      background: radial-gradient(circle at top right, #1e293b 0%, #090d16 72%);
+      color: #ffffff;
+      padding: 24px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .cover {
+      width: 94px;
+      height: 128px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-fallback { display: none; padding: 8px; font-size: 11px; font-weight: 700; color: #94a3b8; }
+    .cover.no-img .cover-fallback { display: block; }
+
+    .badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 7px;
+    }
+
+    .hero h1 { margin: 0 0 6px; font-size: 19px; line-height: 1.25; }
+    .hero p { margin: 0 0 11px; font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
+
+    .price-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .price-now { font-size: 24px; font-weight: 900; color: #34d399; }
+    .price-old { font-size: 13px; color: #94a3b8; text-decoration: line-through; }
+    .off-chip { font-size: 11px; font-weight: 700; background: var(--emerald); color: #052e16; padding: 2px 8px; border-radius: 6px; }
+
+    .section { padding: 20px; border-bottom: 1px solid var(--line); }
+    .section:last-child { border-bottom: none; }
+
+    .sec-title {
+      margin: 0 0 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.65px;
+      color: var(--emerald-dark);
+    }
+
+    .perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13px; color: #1e293b; }
+
+    .pay-box { background: #f8fafc; border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 14px; text-align: center; }
+
+    .amt-pill {
+      display: inline-block;
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+      border: 1px solid #a7f3d0;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .qr-box {
+      width: 178px;
+      height: 178px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-box img { width: 100%; height: 100%; object-fit: contain; }
+    .qr-fallback { display: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .qr-box.no-img .qr-fallback { display: block; }
+
+    .upi-bar {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 8px 6px 12px;
+      font-size: 13px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-dark { background: var(--ink); color: #fff; border: none; border-radius: 7px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+
+    .btn-upi {
+      display: block;
+      margin-top: 11px;
+      background: var(--ink);
+      color: #fff;
+      text-decoration: none;
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .req { color: #ef4444; }
+    .input { width: 100%; padding: 12px 13px; border-radius: 11px; border: 1px solid #cbd5e1; font-size: 14px; background: #fff; }
+    .input:focus { outline: none; border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16); }
+
+    .status { margin-top: 8px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: #f1f5f9; color: #475569; line-height: 1.45; }
+    .status.scan { background: var(--amber-soft); color: var(--amber-ink); border: 1px solid #fde047; }
+    .status.ok { background: var(--emerald-soft); color: var(--emerald-dark); border: 1px solid #6ee7b7; }
+    .status.err { background: var(--red-soft); color: var(--red-ink); border: 1px solid #fecaca; }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 14px 0 12px; }
+    .step { text-align: center; padding: 8px 6px; border-radius: 9px; font-size: 11.5px; font-weight: 700; background: #f1f5f9; color: #64748b; border: 1px solid var(--line); }
+    .step.done { background: var(--emerald-soft); color: var(--emerald-dark); border-color: #6ee7b7; }
+
+    .lock-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 13px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+    .fallback-box { display: none; margin-top: 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; padding: 13px; font-size: 12.5px; color: #78350f; }
+    .fallback-box button { margin-top: 8px; width: 100%; padding: 10px 12px; border: none; border-radius: 9px; background: #0f172a; color: #fff; font-weight: 700; cursor: pointer; }
+
+    .unlock-box { display: none; background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%); border: 1.5px solid #34d399; border-radius: 14px; padding: 18px 16px; text-align: center; }
+    .unlock-box h3 { margin: 0 0 4px; color: #064e3b; font-size: 17px; }
+    .unlock-box p { margin: 0 0 12px; color: #065f46; font-size: 13px; }
+    .btn-open { display: block; padding: 13px 16px; border-radius: 12px; background: var(--emerald-dark); color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; }
+
+    .footer { text-align: center; font-size: 11.5px; color: #64748b; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <span id="storeLabel">eBook Storefront</span>
+      <span class="pill-live">Instant Access</span>
+    </div>
+
+    <div class="card">
+      <div class="hero">
+        <div class="cover" id="coverBox">
+          <img id="coverImg" alt="eBook Cover" />
+          <div class="cover-fallback" id="coverFallback">Cover Missing</div>
+        </div>
+        <div>
+          <span class="badge" id="badgeText">Instant Access</span>
+          <h1 id="bookTitle">eBook Title</h1>
+          <p id="bookSubtitle">eBook Subtitle</p>
+          <div class="price-row">
+            <span class="price-now" id="priceNow">₹299</span>
+            <span class="price-old" id="priceOld">₹599</span>
+            <span class="off-chip" id="discountChip">50% OFF</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="sec-title">What You Get</p>
+        <ul class="perks" id="perksList"></ul>
+      </div>
+
+      <div class="section">
+        <p class="sec-title">Step 1 • Pay via UPI</p>
+        <div class="pay-box">
+          <span class="amt-pill" id="payPill">Pay Exact Amount: ₹299</span>
+          <div class="qr-box" id="qrBox">
+            <img id="qrImg" alt="UPI QR Code" />
+            <div class="qr-fallback">QR Missing — use UPI ID</div>
+          </div>
+
+          <div class="upi-bar">
+            <span>UPI: <strong id="upiDisplay">yourupi@okaxis</strong></span>
+            <button type="button" class="btn-dark" id="copyBtn" onclick="copyUpi()">Copy</button>
+          </div>
+
+          <a class="btn-upi" id="upiIntentBtn" href="#">Open UPI App to Pay →</a>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="sec-title">Step 2 • Buyer Details &amp; Proof</p>
+
+        <div class="field">
+          <label for="email">Email Address <span class="req">*</span></label>
+          <input type="email" id="email" class="input" placeholder="you@example.com" />
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone / WhatsApp Number <span class="req">*</span></label>
+          <input type="tel" id="phone" class="input" placeholder="10-digit mobile number" />
+        </div>
+
+        <div class="field">
+          <label for="utr">UPI / UTR Reference (Optional backup)</label>
+          <input type="text" id="utr" class="input" placeholder="12-digit UTR if OCR misses" />
+        </div>
+
+        <div class="field">
+          <label for="proof">Payment Screenshot <span class="req">*</span></label>
+          <input type="file" id="proof" class="input" accept="image/*" />
+          <div class="status" id="statusBox"></div>
+        </div>
+
+        <div class="steps">
+          <div class="step" id="s1">1. Email</div>
+          <div class="step" id="s2">2. Phone</div>
+          <div class="step" id="s3">3. Proof</div>
+        </div>
+
+        <div class="lock-box" id="lockBox">
+          Teeno steps complete hote hi aapki eBook ka link yahan unlock hoga.
+        </div>
+
+        <div class="fallback-box" id="fallbackBox">
+          <strong>OCR scan baar-baar fail hua?</strong> Genuine buyer block na ho isliye apni details copy/log karke support request bhejein.
+          <button type="button" id="fallbackBtn" onclick="handleFallbackRequest()">
+            Copy Order Details for Quick Check
+          </button>
+        </div>
+
+        <div class="unlock-box" id="unlockBox">
+          <h3>Access Unlocked!</h3>
+          <p>Neeche button par click karke apni eBook open karein:</p>
+          <a id="ebookLink" class="btn-open" target="_blank" rel="noopener noreferrer">
+            Open eBook Now →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" id="footerText">Personal use only • Instant digital delivery</div>
+  </div>
+
+  <script>
+    // =========================================================
+    // SIRF YAHAN UPDATE KARO (Nayi eBook ke liye bas yehi block badlo)
+    // =========================================================
+    const BOOK_CONFIG = {
+      storeName: "Ravi kumar",
+      badge: "Instant Access",
+      title: "BUILD WEB WITH AI ",
+      subtitle: "Step-by-step practical guide with immediate unlock after payment.",
+      coverImage: "file:///C:/Users/ANAND%20KUMBHAR/Downloads/Designer.png",
+      qrImage: "file:///C:/ravi/IMG_20261218_143851.png",
+      amount: "159",
+      mrp: "599",
+      discountText: "50% OFF",
+      upiId: "kumbharravi807@oksbi",
+      payeeName: "Smart Find Books",
+      ebookLink: "file:///C:/ravi/AI-se-Website-Banao%20(1).pdf",
+      appsScriptUrl: "",
+      perks: [
+        "Clear frameworks & practical examples",
+        "Works with GPay, PhonePe, Paytm, Navi, FamPay & CRED",
+        "Direct access link unlocked right after verification"
+      ],
+      footer: "Personal use only • Instant digital delivery"
+    };
+    // =========================================================
+
+    const emailEl = document.getElementById("email");
+    const phoneEl = document.getElementById("phone");
+    const utrEl = document.getElementById("utr");
+    const proofEl = document.getElementById("proof");
+    const statusBox = document.getElementById("statusBox");
+    const lockBox = document.getElementById("lockBox");
+    const fallbackBox = document.getElementById("fallbackBox");
+    const unlockBox = document.getElementById("unlockBox");
+    const s1 = document.getElementById("s1");
+    const s2 = document.getElementById("s2");
+    const s3 = document.getElementById("s3");
+
+    let verified = false;
+    let failCount = 0;
+    let loggedOnce = false;
+
+    function attachImageWithFallback(imgId, boxId, src) {
+      const img = document.getElementById(imgId);
+      const box = document.getElementById(boxId);
+      img.onload = () => {
+        img.style.display = "block";
+        box.classList.remove("no-img");
+      };
+      img.onerror = () => {
+        img.style.display = "none";
+        box.classList.add("no-img");
+      };
+      img.src = src;
+    }
+
+    function applyConfig() {
+      document.title = `${BOOK_CONFIG.title} — Instant Access`;
+      document.getElementById("storeLabel").textContent = BOOK_CONFIG.storeName;
+      document.getElementById("badgeText").textContent = BOOK_CONFIG.badge;
+      document.getElementById("bookTitle").textContent = BOOK_CONFIG.title;
+      document.getElementById("bookSubtitle").textContent = BOOK_CONFIG.subtitle;
+      document.getElementById("priceNow").textContent = `₹${BOOK_CONFIG.amount}`;
+      document.getElementById("priceOld").textContent = `₹${BOOK_CONFIG.mrp}`;
+      document.getElementById("discountChip").textContent = BOOK_CONFIG.discountText;
+      document.getElementById("payPill").textContent = `Pay Exact Amount: ₹${BOOK_CONFIG.amount}`;
+      document.getElementById("upiDisplay").textContent = BOOK_CONFIG.upiId;
+      document.getElementById("ebookLink").href = BOOK_CONFIG.ebookLink;
+      document.getElementById("footerText").textContent = BOOK_CONFIG.footer;
+
+      document.getElementById("upiIntentBtn").href =
+        `upi://pay?pa=${encodeURIComponent(BOOK_CONFIG.upiId)}&pn=${encodeURIComponent(BOOK_CONFIG.payeeName)}&am=${encodeURIComponent(BOOK_CONFIG.amount)}&cu=INR`;
+
+      const perksList = document.getElementById("perksList");
+      perksList.innerHTML = BOOK_CONFIG.perks
+        .map((item) => `<li>✓ ${item}</li>`)
+        .join("");
+
+      statusBox.innerHTML = `Clear screenshot attach karein (<strong>₹${BOOK_CONFIG.amount}</strong> &amp; status visible ho).`;
+
+      attachImageWithFallback("coverImg", "coverBox", BOOK_CONFIG.coverImage);
+      attachImageWithFallback("qrImg", "qrBox", BOOK_CONFIG.qrImage);
+    }
+
+    function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()); }
+    function validPhone(v) { return v.replace(/\D/g, "").length >= 10; }
+    function fileHash(file) { return `${file.name}_${file.size}_${file.lastModified}`; }
+
+    function logOrder(mode) {
+      if (loggedOnce || !BOOK_CONFIG.appsScriptUrl) return;
+      loggedOnce = true;
+      const body = new URLSearchParams({
+        book: BOOK_CONFIG.title,
+        email: emailEl.value.trim(),
+        phone: phoneEl.value.trim(),
+        utr: utrEl.value.trim(),
+        amount: BOOK_CONFIG.amount,
+        status: mode
+      });
+      fetch(BOOK_CONFIG.appsScriptUrl, { method: "POST", mode: "no-cors", body }).catch(() => {});
+    }
+
+    function syncUI() {
+      const okEmail = validEmail(emailEl.value);
+      const okPhone = validPhone(phoneEl.value);
+      s1.classList.toggle("done", okEmail);
+      s2.classList.toggle("done", okPhone);
+      s3.classList.toggle("done", verified);
+
+      if (okEmail && okPhone && verified) {
+        lockBox.style.display = "none";
+        fallbackBox.style.display = "none";
+        unlockBox.style.display = "block";
+        logOrder("OCR_VERIFIED");
+      } else {
+        lockBox.style.display = "block";
+        unlockBox.style.display = "none";
+        fallbackBox.style.display = failCount >= 2 && okEmail && okPhone ? "block" : "none";
+      }
+    }
+
+    function toEnhancedCanvas(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const scale = img.width < 950 ? 2 : 1.2;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const c = Math.min(255, Math.max(0, (g - 128) * 1.4 + 128));
+            d[i] = d[i + 1] = d[i + 2] = c;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          URL.revokeObjectURL(url);
+          resolve(canvas);
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    async function verifyProof(file) {
+      verified = false;
+      loggedOnce = false;
+      syncUI();
+
+      const key = "used_proof_" + fileHash(file);
+      const reused = Boolean(localStorage.getItem(key));
+
+      statusBox.className = "status scan";
+      statusBox.textContent = "Screenshot scan ho raha hai... 3–5 second rukiye.";
+
+      try {
+        const canvas = await toEnhancedCanvas(file);
+        const res = await Tesseract.recognize(canvas, "eng");
+        const text = (res.data.text || "").toLowerCase().replace(/\s+/g, " ");
+
+        const statusWords = ["completed", "paid", "successful", "success", "sent", "debited", "payment", "done"];
+        const appWords = ["upi", "utr", "transaction", "ref", "reference", "bank", "gpay", "google pay", "phonepe", "paytm", "navi", "fampay", "fam", "bhim", "cred", "amazon pay", "whatsapp"];
+
+        const contextHits =
+          (statusWords.some((w) => text.includes(w)) ? 1 : 0) +
+          (appWords.some((w) => text.includes(w)) ? 1 : 0);
+
+        const amtRegex = new RegExp("(?:₹|rs\\.?|inr\\s*)?\\s*" + BOOK_CONFIG.amount + "(?:\\.00)?(?:\\s|\\/|-|$)");
+        const amountOk = amtRegex.test(text);
+
+        if (contextHits >= 1 && amountOk) {
+          verified = true;
+          localStorage.setItem(key, "1");
+          failCount = 0;
+          statusBox.className = "status ok";
+          statusBox.textContent = reused
+            ? `Verified (Note: ye file is browser mein pehle bhi use hui thi). ₹${BOOK_CONFIG.amount} match hua.`
+            : `Verified! ₹${BOOK_CONFIG.amount} payment screenshot match ho gaya.`;
+        } else {
+          failCount += 1;
+          statusBox.className = "status err";
+          statusBox.textContent = amountOk
+            ? "UPI/payment status clear nahi dikha. Full screenshot upload karein."
+            : `Screenshot mein ₹${BOOK_CONFIG.amount} ka payment amount match nahi hua.`;
+        }
+      } catch (e) {
+        failCount += 1;
+        statusBox.className = "status err";
+        statusBox.textContent = "Image read nahi ho paayi. Clear JPG/PNG upload karein.";
+      }
+
+      syncUI();
+    }
+
+    emailEl.addEventListener("input", syncUI);
+    phoneEl.addEventListener("input", syncUI);
+    proofEl.addEventListener("change", () => {
+      const f = proofEl.files && proofEl.files[0];
+      if (!f) {
+        verified = false;
+        statusBox.className = "status";
+        statusBox.innerHTML = `Clear screenshot attach karein (<strong>₹${BOOK_CONFIG.amount}</strong> &amp; status visible ho).`;
+        syncUI();
+        return;
+      }
+      verifyProof(f);
+    });
+
+    function copyUpi() {
+      const btn = document.getElementById("copyBtn");
+      navigator.clipboard.writeText(BOOK_CONFIG.upiId).then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = "Copy"), 1800);
+      });
+    }
+
+    function handleFallbackRequest() {
+      const summary = `Book: ${BOOK_CONFIG.title} | Amount: ₹${BOOK_CONFIG.amount} | Email: ${emailEl.value.trim()} | Phone: ${phoneEl.value.trim()} | UTR: ${utrEl.value.trim() || "N/A"}`;
+      logOrder("FALLBACK_REQUEST");
+      navigator.clipboard.writeText(summary).then(() => {
+        document.getElementById("fallbackBtn").textContent = "Details Copied — Send on DM/Email";
+      });
+    }
+
+    applyConfig();
+  </script>
+</body>
+</html>
