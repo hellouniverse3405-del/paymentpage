@@ -560,5 +560,20 @@
 
     applyConfig();
   </script>
+
+<script type="module">
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
+
+const supabase = createClient(
+  'YOUR_PROJECT_URL',
+  'YOUR_PUBLISHABLE_KEY'
+);
+
+window.supabase = supabase;
+
+console.log("Supabase Connected!");
+</script>
+
 </body>
 </html>
