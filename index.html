@@ -561,7 +561,34 @@
     applyConfig();
   </script>
 
-<script type="module">
+<script type="module"
+const form = document.getElementById("paymentForm");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const utr = document.getElementById("utr").value.trim();
+
+  const { error } = await supabase
+    .from("payment_submissions")
+    .insert({
+      email: email,
+      phone: phone,
+      utr: utr
+    });
+
+  if (error) {
+    alert("Error: " + error.message);
+    return;
+  }
+
+  alert("Details submitted successfully!");
+
+  form.reset();
+});
+>
 import { createClient } from
 'https://esm.sh/@supabase/supabase-js@2';
 
