@@ -562,31 +562,57 @@
   </script>
 
 <script type="module"
-const form = document.getElementById("paymentForm");
+const fields = ["email", "phone", "utr"];
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+let currentRecordId = null;
+let saveTimer;
 
+async function autoSave() {
   const email = document.getElementById("email").value.trim();
   const phone = document.getElementById("phone").value.trim();
   const utr = document.getElementById("utr").value.trim();
 
-  const { error } = await supabase
-    .from("payment_submissions")
-    .insert({
-      email: email,
-      phone: phone,
-      utr: utr
-    });
+  if (!email && !phone && !utr) return;
 
-  if (error) {
-    alert("Error: " + error.message);
+  const record = {
+    email: email || null,
+    phone: phone || null,
+    utr: utr || null
+  };
+
+  let result;
+
+  if (currentRecordId) {
+    result = await supabase
+      .from("payment_submissions")
+      .update(record)
+      .eq("id", currentRecordId)
+      .select("id")
+      .single();
+  } else {
+    result = await supabase
+      .from("payment_submissions")
+      .insert(record)
+      .select("id")
+      .single();
+  }
+
+  if (result.error) {
+    console.error("Auto-save error:", result.error.message);
     return;
   }
 
-  alert("Details submitted successfully!");
+  currentRecordId = result.data.id;
+  console.log("Data saved successfully!");
+}
 
-  form.reset();
+fields.forEach((field) => {
+  const input = document.getElementById(field);
+
+  input.addEventListener("input", () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(autoSave, 1000);
+  });
 });
 >
 import { createClient } from
